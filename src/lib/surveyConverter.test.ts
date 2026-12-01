@@ -100,4 +100,35 @@ describe("survey coordinate conversion", () => {
     assert.match(result, /\r\nPOINTS\r\n/);
     assert.match(result, /\r\nLABELS\r\n/);
   });
+
+  it("recognizes polylines, arcs and drawing labels from common CAD files", () => {
+    const drawing = [
+      "0", "SECTION", "2", "ENTITIES",
+      "0", "LWPOLYLINE", "8", "WALLS", "70", "1", "10", "0", "20", "0", "10", "10", "20", "0", "10", "10", "20", "10",
+      "0", "ARC", "8", "DETAIL", "10", "5", "20", "5", "40", "2", "50", "0", "51", "90",
+      "0", "TEXT", "8", "NOTES", "10", "12", "20", "13", "40", "1", "1", "Level 1",
+      "0", "ENDSEC", "0", "EOF",
+    ].join("\r\n");
+    const parsed = parseDxfDrawing(drawing);
+    assert.deepEqual(parsed.entities.map((entity) => entity.kind), ["polyline", "arc", "text"]);
+    assert.equal(parsed.bounds.maxX, 12);
+    assert.equal(parsed.bounds.maxY, 13);
+  });
+
+  it("adds new CAD layers to an existing layer table", () => {
+    const drawing = [
+      "0", "SECTION", "2", "TABLES", "0", "TABLE", "2", "LAYER", "70", "1",
+      "0", "LAYER", "2", "WALLS", "70", "0", "62", "7", "6", "CONTINUOUS", "0", "ENDTAB", "0", "ENDSEC",
+      "0", "SECTION", "2", "ENTITIES", "0", "ENDSEC", "0", "EOF",
+    ].join("\r\n");
+    const updated = appendPointsToDxf(drawing, [
+      { id: "p1", point: "P1", easting: 10, northing: 20, elevation: null, description: "" },
+    ]);
+    const pairs = updated.split(/\r?\n/);
+    const tableStart = pairs.findIndex((line, index) => line === "0" && pairs[index + 1] === "TABLE" && pairs[index + 3] === "LAYER");
+    const tableEnd = pairs.findIndex((line, index) => index > tableStart && line === "0" && pairs[index + 1] === "ENDTAB");
+    const tablePairs = pairs.slice(tableStart, tableEnd);
+    assert.equal(tablePairs[tablePairs.findIndex((line, index) => line === "70" && index > 0) + 1], "3");
+    assert.match(updated, /\r?\nPOINT\r?\n8\r?\nPOINTS/);
+  });
 });

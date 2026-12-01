@@ -273,6 +273,20 @@ function SurveyConverterPage() {
     setManualPointMode(false);
   }
 
+  function createBlankCadBoard() {
+    if (!requireProjectName()) return;
+    const emptyDxf = [
+      "0", "SECTION", "2", "HEADER", "9", "$ACADVER", "1", "AC1009", "0", "ENDSEC",
+      "0", "SECTION", "2", "TABLES", "0", "ENDSEC",
+      "0", "SECTION", "2", "ENTITIES", "0", "ENDSEC", "0", "EOF",
+    ].join("\r\n");
+    setCadContent(emptyDxf);
+    setCadFileName(projectFileName(projectName, "dxf"));
+    setCadDrawing(parseDxfDrawing(emptyDxf));
+    setManualPointMode(true);
+    toast.success("تم إنشاء لوحة جديدة؛ اضغط داخلها لإضافة نقطة");
+  }
+
   function loadRecent(project: RecentProject) {
     setProjectId(project.id);
     setProjectName(project.name);
@@ -407,7 +421,7 @@ function SurveyConverterPage() {
             placeholder="مثال: فيلا 24 — المرحلة الثانية"
             autoComplete="off"
           />
-          <p className="text-xs text-muted-foreground">يظهر هذا الاسم في عنوان ملف Excel واسم الملف المصدر.</p>
+          <p className="text-xs text-muted-foreground">يظهر هذا الاسم في عنوان ملف Excel وأسماء الملفات المصدّرة.</p>
         </div>
         <div className="flex items-center justify-between gap-3 border-y border-border py-3 lg:border-y-0 lg:border-r lg:py-0 lg:pr-5">
           <div>
@@ -431,11 +445,9 @@ function SurveyConverterPage() {
           <Button variant="outline" onClick={() => requireProjectName() && cadFileRef.current?.click()} disabled={busy} className="gap-2">
             <Upload className="h-4 w-4" /> {cadFileName ? "تغيير اللوحة" : "إضافة لوحة CAD"}
           </Button>
-          {cadContent && (
-            <Button variant="outline" onClick={() => exportFile("dxf")} disabled={!adjustedPoints.length} className="gap-2">
-              <Download className="h-4 w-4" /> تنزيل اللوحة بالنقط
-            </Button>
-          )}
+          <Button variant="outline" onClick={createBlankCadBoard} className="gap-2">
+            <Plus className="h-4 w-4" /> لوحة فارغة
+          </Button>
         </div>
       </section>
 
@@ -501,6 +513,9 @@ function SurveyConverterPage() {
             <Button variant="outline" onClick={() => exportFile("gsi")} disabled={!points.length} className="gap-2">
               <Download className="h-4 w-4" /> تصدير GSI
             </Button>
+            <Button variant="outline" onClick={() => exportFile("dxf")} disabled={!points.length} className="gap-2">
+              <Download className="h-4 w-4" /> تصدير DXF
+            </Button>
             <Button variant="outline" onClick={() => exportExcel()} disabled={busy || !points.length} className="gap-2">
               <FileSpreadsheet className="h-4 w-4" /> Excel
             </Button>
@@ -521,8 +536,10 @@ function SurveyConverterPage() {
                 {manualPointMode ? "إيقاف إضافة النقاط" : "إضافة نقطة يدوية"}
               </Button>
               <Button variant="outline" size="sm" onClick={() => exportFile("dxf")} disabled={!projectName.trim()} className="gap-2">
-                <Download className="h-4 w-4" /> تنزيل اللوحة بالنقط
+                <Download className="h-4 w-4" /> تنزيل لوحة CAD
               </Button>
+              <Button variant="outline" size="sm" onClick={() => exportFile("sdr")} disabled={!adjustedPoints.length} className="gap-2"><Download className="h-4 w-4" /> SDR</Button>
+              <Button variant="outline" size="sm" onClick={() => exportFile("gsi")} disabled={!adjustedPoints.length} className="gap-2"><Download className="h-4 w-4" /> GSI</Button>
             </div>
           </div>
           <DxfBoard
@@ -862,12 +879,20 @@ function DxfBoard({
           onPointerUp={onPointerUp}
           onPointerCancel={() => { dragStart.current = null; }}
         >
+          <defs>
+            <pattern id="cad-minor-grid" width={view.width / 24} height={view.height / 24} patternUnits="userSpaceOnUse">
+              <path d={`M ${view.width / 24} 0 L 0 0 0 ${view.height / 24}`} fill="none" className="stroke-border/50" strokeWidth="0.5" />
+            </pattern>
+          </defs>
+          <rect x={view.x} y={view.y} width={view.width} height={view.height} fill="url(#cad-minor-grid)" />
+          <line x1="0" y1={view.y} x2="0" y2={view.y + view.height} className="stroke-border" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+          <line x1={view.x} y1="0" x2={view.x + view.width} y2="0" className="stroke-border" strokeWidth="1" vectorEffect="non-scaling-stroke" />
           <g>
             {drawing.entities.map(renderEntity)}
             {points.map((point) => {
               const flag = flags[point.id];
               const className = flag?.outlier ? "fill-destructive" : flag?.duplicate ? "fill-warning" : "fill-primary";
-              const radius = Math.max(view.width * 0.003, 0.05);
+              const radius = Math.max(view.width * 0.0045, 0.05);
               return (
                 <g key={point.id}>
                   <circle cx={point.easting} cy={-point.northing} r={radius * 1.8} className={`${className} opacity-20`} />
@@ -875,7 +900,7 @@ function DxfBoard({
                     <title>{`${point.point} · E ${point.easting} · N ${point.northing}`}</title>
                   </circle>
                   <g transform={`translate(${point.easting + radius * 1.5} ${-point.northing - radius * 1.5}) scale(1 -1)`}>
-                    <text x="0" y="0" fontSize={Math.max(view.width * 0.015, radius * 2.2)} className={className}>{point.point}</text>
+                    <text x="0" y="0" fontSize={Math.max(view.width * 0.026, radius * 2.2)} className={className}>{point.point}</text>
                   </g>
                 </g>
               );
