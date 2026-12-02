@@ -900,7 +900,7 @@ function DxfBoard({
                     <title>{`${point.point} · E ${point.easting} · N ${point.northing}`}</title>
                   </circle>
                   <g transform={`translate(${point.easting + radius * 1.5} ${-point.northing - radius * 1.5}) scale(1 -1)`}>
-                    <text x="0" y="0" fontSize={Math.max(view.width * 0.026, radius * 2.2)} className={className}>{point.point}</text>
+                    <text x="0" y="0" fontSize={Math.max(view.width * 0.035, radius * 2.2)} className={className}>{point.point}</text>
                   </g>
                 </g>
               );
