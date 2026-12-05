@@ -335,7 +335,7 @@ function appendLayerDefinitions(pairs: Pair[]): Pair[] {
     }
   }
 
-  let entitiesSection = pairs.findIndex(
+  const entitiesSection = pairs.findIndex(
     (pair, index) =>
       pair.code === 0 &&
       pair.value.trim().toUpperCase() === "SECTION" &&
@@ -388,7 +388,13 @@ export function appendPointsToDxf(content: string, points: SurveyPoint[]): strin
   const textHeight = Math.max(spread * 0.001, 0.5);
   const added: Pair[] = [];
   for (const point of points) {
-    const safeLabel = point.point.replace(/[\r\n\u0000-\u001f]/g, " ").slice(0, 200);
+    const safeLabel = [...point.point]
+      .filter((character) => {
+        const code = character.codePointAt(0) ?? 0;
+        return code >= 32 && code !== 127;
+      })
+      .join("")
+      .slice(0, 200);
     added.push(
       ...entityPairs("POINT", [
         [8, "POINTS"],
