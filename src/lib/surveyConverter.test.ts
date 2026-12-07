@@ -32,6 +32,15 @@ describe("survey coordinate conversion", () => {
     );
   });
 
+  it("parses PO point headers and exports PO instead of PC", () => {
+    const points = parseCoordinateRows([
+      ["PO", "E", "N"],
+      ["P7", "100.25", "200.5"],
+    ]);
+    assert.equal(points[0]?.point, "P7");
+    assert.match(serializeCoordinates(points, false), /^PO\tE\tN/);
+  });
+
   it("reads fixed-width SDR coordinates in northing/easting field order", () => {
     const record =
       "08TP" + "P1".padEnd(16) + "20.500".padEnd(16) + "10.250".padEnd(16) + "3.000".padEnd(16);
@@ -94,7 +103,7 @@ describe("survey coordinate conversion", () => {
     const changed = applyCoordinateOptions(source, { swapAxes: true, deltaE: 5, deltaN: -2 });
     assert.equal(changed[0]?.easting, 205);
     assert.equal(changed[0]?.northing, 98);
-    assert.match(serializeCoordinates(changed, false), /^PC\tE\tN/);
+    assert.match(serializeCoordinates(changed, false), /^PO\tE\tN/);
     assert.match(serializeDxf(changed), /\r\nPOINTS\r\n/);
   });
 

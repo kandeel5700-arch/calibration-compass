@@ -17,3 +17,4 @@
 - [x] Verify the signed-in page and file downloads for XLSX → SDR/GSI and DXF board updates in a browser.
 - [x] Import a DXF base drawing, render it with survey points, and support pan/zoom plus manual point placement.
 - [x] Append imported/manual points to the drawing on download and add DXF output to the office-file conversion workflow.
+- [x] Explain the DWG-to-DXF requirement and use PO for point-column labels while still reading legacy PC headers.

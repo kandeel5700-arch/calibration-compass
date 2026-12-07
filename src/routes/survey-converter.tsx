@@ -188,7 +188,12 @@ function SurveyConverterPage() {
     try {
       const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
       let imported: SurveyPoint[] = [];
-      if (extension === "dxf") {
+      if (extension === "dwg") {
+        toast.error("لا يمكن فتح ملف DWG مباشرة", {
+          description: "احفظ اللوحة من برنامج CAD بصيغة DXF ثم ارفعها هنا.",
+        });
+        return;
+      } else if (extension === "dxf") {
         const text = await file.text();
         const drawing = parseDxfDrawing(text);
         setCadContent(text);
@@ -250,7 +255,7 @@ function SurveyConverterPage() {
     const imported = parseTextCoordinates(pasteText);
     if (!imported.length) {
       toast.error("لم يتم التعرف على نقاط", {
-        description: "استخدم الأعمدة: PC وE وN، مع Z اختياري.",
+        description: "استخدم الأعمدة: PO وE وN، مع Z اختياري.",
       });
       return;
     }
@@ -392,7 +397,7 @@ function SurveyConverterPage() {
       titleCell.alignment = { horizontal: "center", vertical: "middle" };
       titleCell.border = gridBorder();
       worksheet.getRow(1).height = 28;
-      const columns = ["PC", "E", "N", ...(includeElevation ? ["Z"] : [])];
+      const columns = ["PO", "E", "N", ...(includeElevation ? ["Z"] : [])];
       const headerRow = worksheet.addRow(columns);
       headerRow.height = 22;
       headerRow.eachCell((cell) => {
@@ -559,7 +564,7 @@ function SurveyConverterPage() {
           <div>
             <h2 className="font-bold">لوحة CAD</h2>
             <p className="text-xs text-muted-foreground">
-              {cadFileName || "لم يتم اختيار لوحة بعد"}
+              {cadFileName || "ارفع ملف DXF؛ احفظ ملفات DWG بصيغة DXF أولاً"}
             </p>
           </div>
         </div>
@@ -567,7 +572,7 @@ function SurveyConverterPage() {
           <input
             ref={cadFileRef}
             type="file"
-            accept=".dxf"
+            accept=".dxf,.dwg"
             onChange={readFileFromInput}
             className="hidden"
           />
@@ -650,7 +655,7 @@ function SurveyConverterPage() {
               <div>
                 <h2 className="font-bold">استيراد ملف مكتبي</h2>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Excel أو CSV أو TXT بأعمدة PC وE وN، وZ اختياري.
+                  Excel أو CSV أو TXT بأعمدة PO وE وN، وZ اختياري.
                 </p>
               </div>
               <input
@@ -675,7 +680,7 @@ function SurveyConverterPage() {
                 id="paste-coordinates"
                 value={pasteText}
                 onChange={(event) => setPasteText(event.target.value)}
-                placeholder={"PC\tE\tN\nP1\t100.250\t200.500"}
+                placeholder={"PO\tE\tN\nP1\t100.250\t200.500"}
                 className="min-h-24 font-mono text-sm"
                 dir="ltr"
               />
@@ -856,7 +861,7 @@ function SurveyConverterPage() {
                   <table className="w-full min-w-[620px] border-collapse text-sm">
                     <thead className="sticky top-0 z-10 bg-secondary text-muted-foreground">
                       <tr>
-                        <th className="border-b border-border p-2 text-right font-semibold">PC</th>
+                        <th className="border-b border-border p-2 text-right font-semibold">PO</th>
                         <th className="border-b border-border p-2 text-right font-semibold">E</th>
                         <th className="border-b border-border p-2 text-right font-semibold">N</th>
                         {includeElevation && (

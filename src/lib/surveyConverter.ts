@@ -56,7 +56,7 @@ function findHeader(headers: string[], choices: string[]): number {
   return headers.findIndex((header) => choices.includes(header));
 }
 
-const POINT_HEADERS = ["pc", "point", "pointid", "pointno", "id", "النقطة", "رقمالنقطة"];
+const POINT_HEADERS = ["po", "pc", "point", "pointid", "pointno", "id", "النقطة", "رقمالنقطة"];
 const EAST_HEADERS = ["e", "easting", "east", "x", "شرقي", "الشرقيات"];
 const NORTH_HEADERS = ["n", "northing", "north", "y", "شمالي", "الشماليات"];
 const ELEVATION_HEADERS = ["z", "elevation", "elev", "height", "منسوب", "الارتفاع"];
@@ -238,7 +238,7 @@ export function applyCoordinateOptions(
 }
 
 export function serializeCoordinates(points: SurveyPoint[], includeElevation: boolean): string {
-  const headers = ["PC", "E", "N", ...(includeElevation ? ["Z"] : [])];
+  const headers = ["PO", "E", "N", ...(includeElevation ? ["Z"] : [])];
   const values = points.map((point) =>
     [point.point, point.easting.toFixed(3), point.northing.toFixed(3), ...(includeElevation ? [point.elevation?.toFixed(3) ?? ""] : [])].join("\t"),
   );
